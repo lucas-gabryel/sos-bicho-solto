@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarRange, Gift, PawPrint, Users } from 'lucide-react';
+import { CalendarRange, Gift, HandHeart, PawPrint, Users } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
@@ -132,7 +132,7 @@ export default function RelatoriosPage() {
         ) : null}
       </section>
 
-      <div className="grid gap-3.5 lg:grid-cols-3">
+      <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-4">
         <RelatorioCard
           titulo="Animais"
           descricao="Trajetória dos animais resgatados: do resgate à adoção, transferência ou óbito."
@@ -177,7 +177,7 @@ export default function RelatoriosPage() {
         />
 
         <RelatorioCard
-          titulo="Doações"
+          titulo="Doações recebidas"
           descricao="Arrecadação, doadores e estoque, para a prestação de contas à sociedade."
           conteudo={[
             'Arrecadação em dinheiro e itens no período',
@@ -190,6 +190,22 @@ export default function RelatoriosPage() {
           gerando={gerando('doacoes')}
           desabilitado={periodoInvalido || gerarRelatorio.isPending}
           onGerar={() => gerar('doacoes')}
+        />
+
+        <RelatorioCard
+          titulo="Doações realizadas"
+          descricao="Histórico descritivo das doações feitas pela ONG, separado das doações recebidas."
+          conteudo={[
+            'Doações feitas pela ONG no período',
+            'Beneficiários e frequência das doações',
+            'Histórico cronológico com descrição de cada doação',
+            'Comprovante anexado a cada registro',
+          ]}
+          icon={HandHeart}
+          color="sky"
+          gerando={gerando('doacoes-realizadas')}
+          desabilitado={periodoInvalido || gerarRelatorio.isPending}
+          onGerar={() => gerar('doacoes-realizadas')}
         />
       </div>
     </div>

@@ -3,6 +3,7 @@
 import {
   Boxes,
   Gift,
+  HandHeart,
   HeartHandshake,
   LoaderCircle,
   Plus,
@@ -20,12 +21,36 @@ import type { DoacaoFormValues, TipoDoacao } from '@/types/doacao';
 import { TIPO_DOACAO_LABELS } from '@/types/doacao';
 import { DoacaoCard, DoacaoCardSkeleton } from './_components/doacao-card';
 import { DoacaoFormModal } from './_components/doacao-form-modal';
+import { DoacoesRealizadasView } from './_components/doacoes-realizadas-view';
 import { EstoqueView } from './_components/estoque-view';
 
 const PAGE_SIZE = 9;
 
+type Aba = 'doacoes' | 'realizadas' | 'estoque';
+
+const CABECALHO: Record<Aba, { titulo: string; descricao: string }> = {
+  doacoes: {
+    titulo: 'Doações recebidas',
+    descricao: 'Acompanhamento e registro de doações financeiras e materiais recebidas pela ONG',
+  },
+  realizadas: {
+    titulo: 'Doações realizadas',
+    descricao: 'Doações feitas pela ONG, com data, beneficiário e documento comprobatório',
+  },
+  estoque: {
+    titulo: 'Estoque e Consumo',
+    descricao: 'Controle de saldo, consumo e prevenção de desabastecimento de insumos',
+  },
+};
+
+const ABAS: { id: Aba; label: string; icon: typeof Gift }[] = [
+  { id: 'doacoes', label: 'Recebidas', icon: Gift },
+  { id: 'realizadas', label: 'Realizadas', icon: HandHeart },
+  { id: 'estoque', label: 'Estoque & Consumo', icon: Boxes },
+];
+
 export default function DoacoesPage() {
-  const [activeTab, setActiveTab] = useState<'doacoes' | 'estoque'>('doacoes');
+  const [activeTab, setActiveTab] = useState<Aba>('doacoes');
   const [search, setSearch] = useState('');
   const deferredSearch = useDeferredValue(search);
   const [tipoFilter, setTipoFilter] = useState<TipoDoacao | ''>('');
@@ -53,14 +78,8 @@ export default function DoacoesPage() {
       <div className="p-4 md:p-7">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-[22px] font-semibold text-foreground">
-              {activeTab === 'doacoes' ? 'Doações' : 'Estoque e Consumo'}
-            </h1>
-            <p className="mt-0.5 text-[13px] text-muted-foreground">
-              {activeTab === 'doacoes'
-                ? 'Acompanhamento e registro de doações financeiras e materiais recebidas pela ONG'
-                : 'Controle de saldo, consumo e prevenção de desabastecimento de insumos'}
-            </p>
+            <h1 className="text-[22px] font-semibold text-foreground">{CABECALHO[activeTab].titulo}</h1>
+            <p className="mt-0.5 text-[13px] text-muted-foreground">{CABECALHO[activeTab].descricao}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -70,36 +89,24 @@ export default function DoacoesPage() {
               aria-label="Visualização do módulo"
               className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5"
             >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'doacoes'}
-                onClick={() => setActiveTab('doacoes')}
-                className={cn(
-                  'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
-                  activeTab === 'doacoes'
-                    ? 'bg-card text-foreground shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                <Gift className="size-3.5" />
-                <span>Doações</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'estoque'}
-                onClick={() => setActiveTab('estoque')}
-                className={cn(
-                  'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
-                  activeTab === 'estoque'
-                    ? 'bg-card text-foreground shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                <Boxes className="size-3.5" />
-                <span>Estoque & Consumo</span>
-              </button>
+              {ABAS.map(({ id, label, icon: Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === id}
+                  onClick={() => setActiveTab(id)}
+                  className={cn(
+                    'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
+                    activeTab === id
+                      ? 'bg-card text-foreground shadow-xs'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  <Icon className="size-3.5" />
+                  <span>{label}</span>
+                </button>
+              ))}
             </div>
 
             {activeTab === 'doacoes' && (
@@ -113,6 +120,8 @@ export default function DoacoesPage() {
 
         {activeTab === 'estoque' ? (
           <EstoqueView />
+        ) : activeTab === 'realizadas' ? (
+          <DoacoesRealizadasView />
         ) : (
           <>
             <div className="mb-5 flex flex-wrap items-center gap-3">

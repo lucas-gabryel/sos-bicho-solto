@@ -1,6 +1,6 @@
 import { apiDownload } from '@/lib/api';
 
-export type TipoRelatorio = 'animais' | 'acolhedores' | 'doacoes';
+export type TipoRelatorio = 'animais' | 'acolhedores' | 'doacoes' | 'doacoes-realizadas';
 
 export type EspecieAnimalRelatorio = 'CAO' | 'GATO';
 
