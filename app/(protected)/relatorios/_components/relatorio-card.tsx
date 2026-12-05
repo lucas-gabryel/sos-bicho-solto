@@ -8,7 +8,7 @@ interface RelatorioCardProps {
   descricao: string;
   conteudo: string[];
   icon: LucideIcon;
-  color: 'orange' | 'blue' | 'green';
+  color: 'orange' | 'blue' | 'green' | 'sky';
   gerando: boolean;
   desabilitado: boolean;
   onGerar: () => void;
@@ -19,6 +19,7 @@ const colorMap = {
   orange: 'bg-orange-100 text-orange-600 dark:bg-orange-950/40 dark:text-orange-400',
   blue: 'bg-blue-100 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400',
   green: 'bg-green-100 text-green-600 dark:bg-green-950/40 dark:text-green-400',
+  sky: 'bg-sky-100 text-sky-600 dark:bg-sky-950/40 dark:text-sky-400',
 };
 
 export function RelatorioCard({

@@ -1,6 +1,6 @@
 'use client';
 
-import { FileText, Loader2, Printer, Square } from 'lucide-react';
+import { Loader2, Printer } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useReactToPrint } from 'react-to-print';
 import { toast } from 'sonner';
@@ -14,13 +14,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  ANIMAL_LIST_PRINT_COLUMNS,
-  DEFAULT_ANIMAL_LIST_COLUMNS,
-  type AnimalListPrintFilterSummary,
-} from '@/lib/print-animals-list';
+import { PrintFieldSelector } from '@/components/print/print-field-selector';
+import { ANIMAL_PRINT_FIELDS, CATEGORY_LABELS, DEFAULT_SELECTED_FIELDS } from '@/lib/print-animal';
+import type { AnimalListPrintFilterSummary } from '@/lib/print-animals-list';
 import { cn } from '@/lib/utils';
+import { getAllAcolhedores } from '@/services/acolhedor.service';
 import { getAllAnimals, type Animal } from '@/services/animal.service';
+import type { Acolhedor } from '@/types/acolhedor';
 import { AnimalsListPrintDocument } from './animals-list-print-document';
 
 interface PrintAnimalsListModalProps {
@@ -36,10 +36,11 @@ export function PrintAnimalsListModal({
   currentFilters,
   currentPageAnimals,
 }: PrintAnimalsListModalProps) {
-  const [selectedColumns, setSelectedColumns] = useState<string[]>(DEFAULT_ANIMAL_LIST_COLUMNS);
+  const [selectedFields, setSelectedFields] = useState<string[]>(DEFAULT_SELECTED_FIELDS);
   const [scope, setScope] = useState<'all' | 'filtered' | 'page'>('all');
   const [isLoadingData, setIsLoadingData] = useState(false);
   const [animalsToPrint, setAnimalsToPrint] = useState<Animal[]>([]);
+  const [tutoresPorId, setTutoresPorId] = useState<Map<string, Acolhedor>>(new Map());
 
   const printContentRef = useRef<HTMLDivElement>(null);
 
@@ -51,27 +52,10 @@ export function PrintAnimalsListModal({
     },
   });
 
-  const totalColumns = ANIMAL_LIST_PRINT_COLUMNS.length;
-  const selectedCount = selectedColumns.length;
-  const isAllSelected = selectedCount === totalColumns;
-  const isNoneSelected = selectedCount === 0;
-
-  const toggleColumn = (id: string) => {
-    setSelectedColumns((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    );
-  };
-
-  const handleSelectAll = () => {
-    setSelectedColumns(ANIMAL_LIST_PRINT_COLUMNS.map((c) => c.id));
-  };
-
-  const handleDeselectAll = () => {
-    setSelectedColumns([]);
-  };
+  const selectedCount = selectedFields.length;
 
   const onConfirmPrint = async () => {
-    if (selectedColumns.length === 0) return;
+    if (selectedFields.length === 0) return;
 
     setIsLoadingData(true);
     try {
@@ -90,6 +74,12 @@ export function PrintAnimalsListModal({
         data = await getAllAnimals({});
       }
 
+      // Dados do tutor só são buscados se o campo for impresso.
+      const precisaTutores =
+        selectedFields.includes('tutor') && data.some((animal) => animal.tutorId);
+      const tutores = precisaTutores ? await getAllAcolhedores({}) : [];
+
+      setTutoresPorId(new Map(tutores.map((tutor) => [tutor.id, tutor])));
       setAnimalsToPrint(data);
 
       // Pequeno timeout para renderização no offscreen container antes do react-to-print
@@ -122,7 +112,7 @@ export function PrintAnimalsListModal({
                   Imprimir / Exportar Listagem de Animais
                 </DialogTitle>
                 <DialogDescription className="text-xs text-muted-foreground">
-                  Gere um arquivo PDF formatado para impressão com os registros de animais.
+                  Gere um PDF com a ficha de cada animal, no mesmo formato da impressão individual.
                 </DialogDescription>
               </div>
             </div>
@@ -209,77 +199,13 @@ export function PrintAnimalsListModal({
               </div>
             </div>
 
-            {/* Seleção de Colunas */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 p-2.5 text-xs">
-              <div className="flex items-center gap-1.5 font-medium text-foreground">
-                <FileText className="size-4 text-muted-foreground" />
-                <span>
-                  {selectedCount} de {totalColumns} {selectedCount === 1 ? 'coluna' : 'colunas'} selecionadas
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  aria-pressed={isAllSelected}
-                  className={cn(
-                    'h-7 px-2.5 text-xs transition-colors',
-                    isAllSelected
-                      ? 'font-semibold text-orange-600 hover:bg-orange-500/10 disabled:opacity-100 dark:text-orange-400'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                  )}
-                  onClick={handleSelectAll}
-                  disabled={isAllSelected}
-                >
-                  <Square className="size-3.5" />
-                  Marcar todas
-                </Button>
-
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  aria-pressed={isNoneSelected}
-                  className={cn(
-                    'h-7 px-2.5 text-xs transition-colors',
-                    isNoneSelected
-                      ? 'font-semibold text-orange-600 hover:bg-orange-500/10 disabled:opacity-100 dark:text-orange-400'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                  )}
-                  onClick={handleDeselectAll}
-                  disabled={isNoneSelected}
-                >
-                  <Square className="size-3.5" />
-                  Desmarcar todas
-                </Button>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <p className="border-b border-border pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Colunas da Tabela
-              </p>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {ANIMAL_LIST_PRINT_COLUMNS.map((column) => {
-                  const isChecked = selectedColumns.includes(column.id);
-                  return (
-                    <label
-                      key={column.id}
-                      className="flex cursor-pointer select-none items-center gap-2.5 rounded-md border border-border/60 bg-card p-2 text-xs font-medium text-foreground transition-colors hover:bg-muted/50"
-                    >
-                      <input
-                        type="checkbox"
-                        className="size-4 rounded border-input accent-orange-600"
-                        checked={isChecked}
-                        onChange={() => toggleColumn(column.id)}
-                      />
-                      <span className="flex-1 truncate">{column.label}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
+            {/* Campos da ficha */}
+            <PrintFieldSelector
+              fields={ANIMAL_PRINT_FIELDS}
+              categoryLabels={CATEGORY_LABELS}
+              selected={selectedFields}
+              onChange={setSelectedFields}
+            />
           </div>
 
           <DialogFooter className="gap-2 sm:gap-0">
@@ -305,7 +231,7 @@ export function PrintAnimalsListModal({
               ) : (
                 <>
                   <Printer className="size-4" />
-                  Gerar PDF ({selectedCount} colunas)
+                  Gerar PDF ({selectedCount} {selectedCount === 1 ? 'campo' : 'campos'})
                 </>
               )}
             </Button>
@@ -320,7 +246,7 @@ export function PrintAnimalsListModal({
             position: 'absolute',
             left: '-9999px',
             top: 0,
-            width: '297mm',
+            width: '210mm',
             overflow: 'hidden',
           }}
           aria-hidden="true"
@@ -328,7 +254,8 @@ export function PrintAnimalsListModal({
           <AnimalsListPrintDocument
             ref={printContentRef}
             animals={animalsToPrint}
-            selectedColumnIds={selectedColumns}
+            tutoresPorId={tutoresPorId}
+            selectedFieldIds={selectedFields}
             filters={scope === 'filtered' ? currentFilters : undefined}
           />
         </div>

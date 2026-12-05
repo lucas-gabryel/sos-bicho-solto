@@ -50,3 +50,25 @@ export interface DoacaoFormValues {
   descricao?: string;
   dataRecebimento: string;
 }
+
+// Doações feitas PELA ONG (separadas das doações recebidas).
+export interface DoacaoRealizada {
+  id: string;
+  descricao: string;
+  beneficiario: string | null;
+  dataDoacao: string;
+  documento: {
+    nome: string;
+    tipo: string;
+    tamanho: number;
+  };
+  registradoPor: RegistradorVinculado | null;
+  criadoEm: string;
+}
+
+export interface DoacaoRealizadaFormValues {
+  descricao: string;
+  beneficiario: string;
+  dataDoacao: string;
+  documento: File;
+}
